@@ -5783,6 +5783,7 @@ def features2tpcs(
     tpcs = tpcs[root:] + tpcs[:root]
     root = tpcs[0] + 7 * root_alteration
     tpcs[0] = root  # octave stays diatonic, is not altered
+    diatonic_lower_neighbour = tpcs[6]
 
     # logger.debug(f"{num_degree}: The {'minor' if minor else 'major'} scale starting from the root: {tpcs}")
 
@@ -5865,7 +5866,9 @@ def features2tpcs(
             continue
         next_octave = chord_interval > 7
         shift = 7 * (acc.count("#") - acc.count("b"))
-        new_val = tpcs[chord_interval] + shift
+        new_val = (
+            diatonic_lower_neighbour if chord_interval == -1 else tpcs[chord_interval]
+        ) + shift
         if substracted:
             if chord_interval not in tone_functions:
                 logger.warning(
@@ -5883,6 +5886,10 @@ def features2tpcs(
                     f"larger than an octave."
                 )
             added_notes.append(new_val)
+        elif chord_interval == -1:  # lower neighbour replacing the root (0)
+            if replacing_upper:
+                logger.info(f"{MC}^ is redundant in {full}.")
+            replace_chord_tone(0, new_val)
         elif chord_interval in [
             1,
             3,
